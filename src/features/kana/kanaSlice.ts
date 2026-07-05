@@ -86,8 +86,7 @@ export const kanaSlice = createAppSlice({
     // The type says this is always a boolean, but state hydrated from a v2
     // localStorage blob saved before this field existed (see persistence.ts,
     // which does an unchecked JSON.parse) can genuinely lack it at runtime.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    selectAtomicReview: state => state.atomicReview ?? false,
+    selectAtomicReview: state => state.atomicReview,
   },
 })
 

@@ -6,6 +6,7 @@ import {
   answerQuestion,
   clearRow,
   markStudied,
+  selectAtomicReview,
   selectProficiency,
   selectRowsCleared,
 } from "../kana/kanaSlice"
@@ -30,33 +31,41 @@ export type SessionRequest =
       questionType: QuestionType
     }
 
-type BuiltSession = { kana: KanaChar[]; questionType: QuestionType }
+type BuiltSession = {
+  kana: KanaChar[]
+  questionType: QuestionType
+  /** All-or-nothing: credit proficiency only on a clean full pass. */
+  atomic: boolean
+}
 
 const scopeKana = (scope: "hiragana" | "katakana" | "all"): KanaChar[] =>
   scope === "all" ? ALL_KANA : scope === "hiragana" ? HIRAGANA : KATAKANA
 
-/** Freeze the kana list + question type for this session from the request. */
+/** Freeze the kana list, question type, and scoring mode from the request. */
 const buildSession = (
   request: SessionRequest,
   proficiency: Record<string, number>,
   rowsCleared: { hiragana: number; katakana: number },
+  atomicReview: boolean,
 ): BuiltSession => {
   switch (request.mode) {
     case "row":
       return {
         kana: currentRowKana(request.script, rowsCleared[request.script]),
         questionType: "choice",
+        atomic: true,
       }
     case "review":
       return {
         kana: pickReview(reviewPool(request.script, proficiency), REVIEW_SIZE),
         questionType: "choice",
+        atomic: atomicReview,
       }
     case "practice":
       return {
-        // pickReview over the whole pool just shuffles it (size === length).
         kana: pickReview(scopeKana(request.scope), scopeKana(request.scope).length),
         questionType: request.questionType,
+        atomic: false,
       }
   }
 }
@@ -74,16 +83,21 @@ export const QuizSession = ({ request, onExit, onRetry }: Props) => {
   const dispatch = useAppDispatch()
   const proficiency = useAppSelector(selectProficiency)
   const rowsCleared = useAppSelector(selectRowsCleared)
+  const atomicReview = useAppSelector(selectAtomicReview)
 
-  // Freeze the plan at mount so grading (which mutates the store) can't reshuffle
-  // the session mid-way. Remounting (via a key change) rebuilds it.
-  const [session] = useState(() => buildSession(request, proficiency, rowsCleared))
+  // Freeze the plan (incl. scoring mode) at mount so grading — which mutates the
+  // store — can't reshuffle or re-score the session. Remount rebuilds it.
+  const [session] = useState(() =>
+    buildSession(request, proficiency, rowsCleared, atomicReview),
+  )
 
   const options = useMemo(
     () =>
-      session.kana.map(kana =>
-        makeChoiceOptions(kana.romaji, romajiPool(kana.script), 4),
-      ),
+      session.questionType === "choice"
+        ? session.kana.map(kana =>
+            makeChoiceOptions(kana.romaji, romajiPool(kana.script), 4),
+          )
+        : [],
     [session],
   )
 
@@ -91,7 +105,7 @@ export const QuizSession = ({ request, onExit, onRetry }: Props) => {
   const [correctCount, setCorrectCount] = useState(0)
   const [wrongCount, setWrongCount] = useState(0)
   const finished = index >= session.kana.length
-  const rowPassed = request.mode === "row" && finished && wrongCount === 0
+  const sessionPassed = finished && session.kana.length > 0 && wrongCount === 0
 
   // Record the study day (for streaks) once a non-empty session finishes.
   useEffect(() => {
@@ -100,12 +114,23 @@ export const QuizSession = ({ request, onExit, onRetry }: Props) => {
     }
   }, [finished, session.kana.length, dispatch])
 
-  // Advance the row exactly once, when it is cleared with no mistakes.
+  // Atomic sessions (rows always; reviews when the toggle is on) credit
+  // proficiency only on a clean full pass — nothing for a wrong answer or a
+  // session ended early. Non-atomic sessions credit per-answer in handleAnswer.
   useEffect(() => {
-    if (rowPassed) {
+    if (sessionPassed && session.atomic) {
+      session.kana.forEach(kana => {
+        dispatch(answerQuestion({ id: kana.id, correct: true }))
+      })
+    }
+  }, [sessionPassed, session, dispatch])
+
+  // A cleared row advances the script (row mode only).
+  useEffect(() => {
+    if (sessionPassed && request.mode === "row") {
       dispatch(clearRow({ script: request.script }))
     }
-  }, [rowPassed, request, dispatch])
+  }, [sessionPassed, request, dispatch])
 
   if (session.kana.length === 0) {
     return (
@@ -136,7 +161,11 @@ export const QuizSession = ({ request, onExit, onRetry }: Props) => {
   const entry = session.kana[index]
 
   const handleAnswer = (correct: boolean) => {
-    dispatch(answerQuestion({ id: entry.id, correct }))
+    // Non-atomic sessions grade each answer as it happens. Atomic sessions defer
+    // all crediting to the clean-pass effect above.
+    if (!session.atomic) {
+      dispatch(answerQuestion({ id: entry.id, correct }))
+    }
     if (correct) setCorrectCount(count => count + 1)
     else setWrongCount(count => count + 1)
     setIndex(current => current + 1)

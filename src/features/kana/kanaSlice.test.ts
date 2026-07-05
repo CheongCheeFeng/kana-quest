@@ -5,6 +5,7 @@ import {
   kanaSlice,
   markStudied,
   resetProgress,
+  toggleAtomicReview,
 } from "./kanaSlice"
 
 const NOW = 1_700_000_000_000
@@ -75,5 +76,15 @@ describe("clearRow", () => {
     expect(state.rowsCleared.katakana).toBe(0)
     for (let i = 0; i < 20; i++) state = reducer(state, clearRow({ script: "hiragana" }))
     expect(state.rowsCleared.hiragana).toBe(11)
+  })
+})
+
+describe("toggleAtomicReview", () => {
+  it("defaults to false and flips on each toggle", () => {
+    expect(base().atomicReview).toBe(false)
+    let state = reducer(base(), toggleAtomicReview())
+    expect(state.atomicReview).toBe(true)
+    state = reducer(state, toggleAtomicReview())
+    expect(state.atomicReview).toBe(false)
   })
 })

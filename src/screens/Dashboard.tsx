@@ -1,12 +1,14 @@
 import { useState } from "react"
-import { useAppSelector } from "../app/hooks"
+import { useAppDispatch, useAppSelector } from "../app/hooks"
 import type { Script } from "../features/kana/kanaData"
-import { HIRAGANA, KATAKANA } from "../features/kana/kanaData"
+import { ALL_KANA, HIRAGANA, KATAKANA } from "../features/kana/kanaData"
 import { KanaGrid } from "../features/kana/KanaGrid"
 import {
+  selectAtomicReview,
   selectProficiency,
   selectRowsCleared,
   selectStreak,
+  toggleAtomicReview,
 } from "../features/kana/kanaSlice"
 import {
   REVIEW_SIZE,
@@ -149,10 +151,12 @@ const PracticeCard = ({
 }
 
 export const Dashboard = ({ onStart, onOpenReference }: Props) => {
+  const dispatch = useAppDispatch()
   const proficiency = useAppSelector(selectProficiency)
   const streak = useAppSelector(selectStreak)
+  const atomicReview = useAppSelector(selectAtomicReview)
   const graduated = allMastered(proficiency)
-  const totalMastered = masteredCount(proficiency, [...HIRAGANA, ...KATAKANA])
+  const totalMastered = masteredCount(proficiency, ALL_KANA)
 
   return (
     <div className="dashboard">
@@ -173,6 +177,17 @@ export const Dashboard = ({ onStart, onOpenReference }: Props) => {
           🔒 Free practice &amp; typing unlock once all 92 kana are mastered.
         </p>
       )}
+
+      <button
+        type="button"
+        className="btn btn-ghost"
+        aria-pressed={atomicReview}
+        onClick={() => {
+          dispatch(toggleAtomicReview())
+        }}
+      >
+        Strict review: {atomicReview ? "On" : "Off"}
+      </button>
 
       <button type="button" className="btn btn-ghost" onClick={onOpenReference}>
         View full reference chart

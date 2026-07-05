@@ -7,6 +7,7 @@ const sampleKana: KanaState = {
   streak: 2,
   lastStudiedDay: 100,
   reviewsAnswered: 5,
+  atomicReview: true,
 }
 
 beforeEach(() => {

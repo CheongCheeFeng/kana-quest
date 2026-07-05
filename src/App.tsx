@@ -1,6 +1,7 @@
 import { useState } from "react"
 import "./App.css"
 import { QuizSession } from "./features/review/QuizSession"
+import type { SessionRequest } from "./features/review/QuizSession"
 import { Dashboard } from "./screens/Dashboard"
 import { Reference } from "./screens/Reference"
 
@@ -8,6 +9,15 @@ type View = "dashboard" | "session" | "reference"
 
 export const App = () => {
   const [view, setView] = useState<View>("dashboard")
+  const [request, setRequest] = useState<SessionRequest | null>(null)
+  // Bumped on retry to remount QuizSession so it rebuilds a fresh session.
+  const [attempt, setAttempt] = useState(0)
+
+  const startSession = (next: SessionRequest) => {
+    setRequest(next)
+    setAttempt(a => a + 1)
+    setView("session")
+  }
 
   return (
     <div className="app">
@@ -27,18 +37,21 @@ export const App = () => {
       <main className="app-main">
         {view === "dashboard" && (
           <Dashboard
-            onStart={() => {
-              setView("session")
-            }}
+            onStart={startSession}
             onOpenReference={() => {
               setView("reference")
             }}
           />
         )}
-        {view === "session" && (
+        {view === "session" && request && (
           <QuizSession
+            key={attempt}
+            request={request}
             onExit={() => {
               setView("dashboard")
+            }}
+            onRetry={() => {
+              setAttempt(a => a + 1)
             }}
           />
         )}

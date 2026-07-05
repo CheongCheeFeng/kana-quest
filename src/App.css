@@ -332,3 +332,45 @@
     font-size: 4.5rem;
   }
 }
+
+/* ---- Script cards & free practice ---- */
+.script-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.script-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.practice-controls {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.practice-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.practice-controls select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.practice-locked {
+  text-align: center;
+  margin: 12px 0;
+}

@@ -1,6 +1,6 @@
 import type { RootState } from "../app/store"
 
-const STORAGE_KEY = "kanaquest.v1"
+const STORAGE_KEY = "kanaquest.v2"
 
 /** Load persisted state to seed the store. Returns undefined if absent/corrupt. */
 export const loadState = (): Partial<RootState> | undefined => {

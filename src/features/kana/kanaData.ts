@@ -261,7 +261,7 @@ export const rowsForScript = (script: Script): KanaRow[] => {
   const rows: KanaRow[] = []
   for (const kana of chars) {
     const last = rows.at(-1)
-    if (last && last.group === kana.group) last.kana.push(kana)
+    if (last?.group === kana.group) last.kana.push(kana)
     else rows.push({ group: kana.group, kana: [kana] })
   }
   return rows

@@ -178,6 +178,20 @@
   background: var(--box-5);
 }
 
+/* Proficiency shading (0 → unmastered background, mastered → box-5 green) */
+.prof-0 {
+  background: var(--box-0);
+}
+.prof-1 {
+  background: var(--box-2);
+}
+.prof-2 {
+  background: var(--box-3);
+}
+.prof-mastered {
+  background: var(--box-5);
+}
+
 /* ---- Quiz session ---- */
 .session {
   display: flex;

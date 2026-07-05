@@ -13,6 +13,8 @@ const sampleKana: KanaState = {
     },
   },
   settings: { newPerSession: 5, sessionSize: 20 },
+  proficiency: { "h-a": 2 },
+  rowsCleared: { hiragana: 1, katakana: 0 },
   streak: 2,
   lastStudiedDay: 100,
   reviewsAnswered: 5,

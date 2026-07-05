@@ -5,11 +5,16 @@ import {
   type ReviewItem,
   type SessionSettings,
 } from "../review/srsEngine"
+import { MASTERY_THRESHOLD, totalRows } from "../review/learningEngine"
 
 export type KanaState = {
-  /** Review state per introduced kana, keyed by kana id. */
+  /** Review state per introduced kana, keyed by kana id. (legacy SRS — removed in cleanup) */
   items: Record<string, ReviewItem>
   settings: SessionSettings
+  /** Per-kana proficiency: count of correct answers, capped at MASTERY_THRESHOLD. */
+  proficiency: Record<string, number>
+  /** Rows passed per script, in order (0..11). */
+  rowsCleared: { hiragana: number; katakana: number }
   /** Consecutive-day study streak. */
   streak: number
   /** Local day-number (days since epoch) of the last study session. */
@@ -30,6 +35,8 @@ const localDayNumber = (ts: number): number => {
 const initialState: KanaState = {
   items: {},
   settings: { newPerSession: 5, sessionSize: 20 },
+  proficiency: {},
+  rowsCleared: { hiragana: 0, katakana: 0 },
   streak: 0,
   lastStudiedDay: null,
   reviewsAnswered: 0,
@@ -70,8 +77,31 @@ export const kanaSlice = createAppSlice({
       },
     ),
 
+    answerQuestion: create.reducer<{ id: string; correct: boolean }>(
+      (state, action) => {
+        const { id, correct } = action.payload
+        state.reviewsAnswered += 1
+        if (correct) {
+          const next = Math.min(MASTERY_THRESHOLD, (state.proficiency[id] ?? 0) + 1)
+          state.proficiency[id] = next
+        }
+      },
+    ),
+
+    clearRow: create.reducer<{ script: "hiragana" | "katakana" }>(
+      (state, action) => {
+        const { script } = action.payload
+        state.rowsCleared[script] = Math.min(
+          totalRows(script),
+          state.rowsCleared[script] + 1,
+        )
+      },
+    ),
+
     resetProgress: create.reducer(state => {
       state.items = {}
+      state.proficiency = {}
+      state.rowsCleared = { hiragana: 0, katakana: 0 }
       state.streak = 0
       state.lastStudiedDay = null
       state.reviewsAnswered = 0
@@ -80,6 +110,8 @@ export const kanaSlice = createAppSlice({
   selectors: {
     selectItems: state => state.items,
     selectSettings: state => state.settings,
+    selectProficiency: state => state.proficiency,
+    selectRowsCleared: state => state.rowsCleared,
     selectStreak: state => state.streak,
     selectReviewsAnswered: state => state.reviewsAnswered,
   },
@@ -88,6 +120,8 @@ export const kanaSlice = createAppSlice({
 export const {
   introduceKana,
   answerReview,
+  answerQuestion,
+  clearRow,
   markStudied,
   updateSettings,
   resetProgress,
@@ -96,6 +130,8 @@ export const {
 export const {
   selectItems,
   selectSettings,
+  selectProficiency,
+  selectRowsCleared,
   selectStreak,
   selectReviewsAnswered,
 } = kanaSlice.selectors

@@ -6,6 +6,8 @@ import { QuizSession } from "./QuizSession"
 const freshKanaState = (newPerSession: number): KanaState => ({
   items: {},
   settings: { newPerSession, sessionSize: 20 },
+  proficiency: {},
+  rowsCleared: { hiragana: 0, katakana: 0 },
   streak: 0,
   lastStudiedDay: null,
   reviewsAnswered: 0,

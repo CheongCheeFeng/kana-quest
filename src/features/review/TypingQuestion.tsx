@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { KanaChar } from "../kana/kanaData"
-import { isAnswerCorrect } from "./srsEngine"
+import { isAnswerCorrect } from "./learningEngine"
 
 type Props = {
   kana: KanaChar

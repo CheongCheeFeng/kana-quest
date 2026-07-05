@@ -247,3 +247,22 @@ export const ALL_KANA: KanaChar[] = [...HIRAGANA, ...KATAKANA]
 export const KANA_BY_ID: Record<string, KanaChar> = Object.fromEntries(
   ALL_KANA.map(k => [k.id, k]),
 )
+
+/** One gojūon row: its group key plus the kana that belong to it. */
+export type KanaRow = { group: string; kana: KanaChar[] }
+
+/**
+ * The script's kana grouped into rows, in learning order. Rows are derived
+ * from the `group` field (which already encodes the row, e.g. "h-k"), so the
+ * raw ROWS tables never need to be exported.
+ */
+export const rowsForScript = (script: Script): KanaRow[] => {
+  const chars = script === "hiragana" ? HIRAGANA : KATAKANA
+  const rows: KanaRow[] = []
+  for (const kana of chars) {
+    const last = rows.at(-1)
+    if (last && last.group === kana.group) last.kana.push(kana)
+    else rows.push({ group: kana.group, kana: [kana] })
+  }
+  return rows
+}
